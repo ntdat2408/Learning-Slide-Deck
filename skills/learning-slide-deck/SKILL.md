@@ -18,6 +18,8 @@ break the links, counters, roadmap buttons or Formula Guide.
   summarize and condense rather than copying long passages of third-party text.
 - Never invent figures. Made-up sample numbers must be labelled as illustrative.
 - Reply in the user's language. Keep technical terms in the source's language.
+- Treat the spec as code: its text fields become HTML. Do not build a spec from an
+  untrusted source without reading it.
 - Back up an existing deck before changing it, and ask before editing a deck the user
   only asked you to review.
 

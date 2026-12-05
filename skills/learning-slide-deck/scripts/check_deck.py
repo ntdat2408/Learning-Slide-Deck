@@ -164,12 +164,13 @@ def check_browser(path):
     with sync_playwright() as pw:
         exe = os.environ.get("CHROME_PATH")
         b = pw.chromium.launch(executable_path=exe) if exe else pw.chromium.launch()
-        pg = b.new_page(viewport={"width": 1300, "height": 760})
+        pg = b.new_page(viewport={"width": 1300, "height": 760}, reduced_motion="reduce")  # measure settled layout, not mid-animation
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto("file://" + os.path.abspath(path))
         n = pg.evaluate("document.querySelectorAll('section.slide').length")
         for i in range(n):
             pg.evaluate(f"goToSlide({i})")
+            pg.wait_for_timeout(150)
             bad = pg.evaluate("""() => {const s=document.querySelector('section.slide.on');const r=s.getBoundingClientRect();const out=[];
               s.querySelectorAll('*').forEach(e=>{const q=e.getBoundingClientRect();if(q.width&&q.height&&(q.bottom>r.bottom+1||q.right>r.right+1)){
               let p=e.parentElement,clipped=false;while(p&&p!==s){const cs=getComputedStyle(p);if(/auto|scroll|hidden/.test(cs.overflowY)&&p!==s){clipped=true;break}p=p.parentElement}

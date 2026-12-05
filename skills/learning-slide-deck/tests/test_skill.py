@@ -276,3 +276,90 @@ def test_browser_no_js_errors_no_overflow(tmp_path, spec):
         pytest.skip("playwright not installed")
     assert br["js_errors"] == []
     assert br["overflow_slides"] == []
+
+
+def _open_page(tmp_path, spec, **kw):
+    pw_api = pytest.importorskip("playwright.sync_api")
+    out = tmp_path / "deck.html"
+    out.write_text(build_deck.render(spec), encoding="utf-8")
+    pw = pw_api.sync_playwright().start()
+    try:
+        exe = os.environ.get("CHROME_PATH")
+        b = pw.chromium.launch(executable_path=exe) if exe else pw.chromium.launch()
+    except Exception as e:  # browser binary missing on this machine
+        pw.stop()
+        pytest.skip(f"browser not available: {e}")
+    pg = b.new_page(viewport={"width": 1300, "height": 760}, **kw)
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto("file://" + str(out))
+    return pw, b, pg, errs
+
+
+OPAC = "[...document.querySelectorAll('section.slide.on .rv')].map(e=>+getComputedStyle(e).opacity)"
+
+
+def test_browser_motion_lifecycle(tmp_path, spec):
+    """Blocks re-enter on every visit, jumps skip the cascade, hidden slides are inert,
+    presenter keys work and the blackout swallows the next key."""
+    pw, b, pg, errs = _open_page(tmp_path, spec)
+    try:
+        pg.wait_for_timeout(800)
+        pg.keyboard.press("PageDown")
+        pg.wait_for_timeout(30)
+        early = pg.evaluate(OPAC)
+        assert early and max(early) < 0.5, "content should start hidden and reveal in sequence"
+        pg.wait_for_timeout(1200)
+        assert min(pg.evaluate(OPAC)) == 1
+        pg.keyboard.press("PageUp")
+        pg.wait_for_timeout(700)
+        pg.keyboard.press("ArrowRight")
+        pg.wait_for_timeout(30)
+        assert max(pg.evaluate(OPAC)) < 0.5, "animation must reset when a slide is revisited"
+        n = pg.evaluate("document.querySelectorAll('section.slide').length")
+        pg.evaluate(f"goToSlide({n - 1})")
+        pg.wait_for_timeout(60)
+        assert min(pg.evaluate(OPAC)) == 1, "a jump shows the slide at once"
+        assert pg.evaluate("document.querySelectorAll('section.slide[inert]').length") == n - 1
+        pg.keyboard.press("Home")
+        pg.wait_for_timeout(100)
+        pg.keyboard.press("b")
+        pg.keyboard.press("ArrowRight")
+        pg.wait_for_timeout(100)
+        assert pg.evaluate("[...document.querySelectorAll('section.slide')].findIndex(s=>s.classList.contains('on'))") == 0
+        assert not pg.evaluate("document.getElementById('bk').classList.contains('on')")
+        assert errs == []
+    finally:
+        b.close()
+        pw.stop()
+
+
+def test_browser_reduced_motion(tmp_path, spec):
+    pw, b, pg, errs = _open_page(tmp_path, spec, reduced_motion="reduce")
+    try:
+        pg.wait_for_timeout(300)
+        pg.keyboard.press("ArrowRight")
+        pg.wait_for_timeout(250)
+        assert min(pg.evaluate(OPAC)) == 1
+        assert pg.evaluate("getComputedStyle(document.querySelector('section.slide.on .rv')).transform") == "none"
+    finally:
+        b.close()
+        pw.stop()
+
+
+# ---------- shared design system for existing Tailwind decks ----------
+
+def test_html_design_system_apply_is_idempotent(tmp_path):
+    ds = os.path.join(ROOT, "html-design-system")
+    deck = tmp_path / "d.html"
+    deck.write_text('<html><head><script src="https://cdn.tailwindcss.com"></script></head><body>'
+                    '<div id="deck-viewport"><section class="slide active"><h2>T</h2></section></div>'
+                    '<i class="fa-solid fa-grid-2"></i></body></html>', encoding="utf-8")
+    import subprocess
+    for _ in range(2):
+        subprocess.run([sys.executable, os.path.join(ds, "apply_design_system.py"), str(deck),
+                        "--tw", os.path.join(ds, "tw-fallback.css")], check=True, capture_output=True)
+    doc = deck.read_text(encoding="utf-8")
+    for name in ("CSS", "JS", "TW-FALLBACK"):
+        assert doc.count(f"<!-- DS:{name}:BEGIN -->") == 1
+    assert "fa-grid-2" not in doc and "<h2>T</h2>" in doc

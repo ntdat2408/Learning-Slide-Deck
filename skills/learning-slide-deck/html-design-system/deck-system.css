@@ -1,0 +1,123 @@
+/* =====================================================================
+   LEARNING DECK DESIGN SYSTEM + MOTION SYSTEM  (v1.0, 2026-12-05)
+   For single-file Tailwind decks with #deck-viewport > .slide and .active/.prev-out.
+   Injected between <!-- DS:BEGIN --> and <!-- DS:END --> markers by
+   apply_design_system.py. Edit this file, then re-run the script.
+   Only uses its own .ds-* classes plus a few deck-level overrides.
+   ===================================================================== */
+:root {
+  /* --- Colour tokens (brand) --- */
+  --ds-espresso: #0B3B2E;   /* primary dark: headings, counters, table heads */
+  --ds-fwd:      #1B365D;   /* forwards / calls / "Review" links */
+  --ds-fut:      #00704A;   /* futures / options / "Practice" links */
+  --ds-gold:     #C89B3C;   /* accent: key numbers, focus ring, progress */
+  --ds-canvas:   #F5F7F6;   /* slide background */
+  --ds-ink:      #10201C;   /* body text */
+  --ds-line:     #E2E8E5;   /* hairlines and card borders */
+  --ds-trap:     #B91C1C;   /* exam-trap callouts only */
+
+  /* --- Type scale (px at 1280x720 stage) --- */
+  --ds-fs-eyebrow: 13px;  --ds-fs-title: 26px;  --ds-fs-card-title: 13px;
+  --ds-fs-body: 13px;     --ds-fs-small: 12px;  --ds-fs-min: 11.5px;
+
+  /* --- Shape --- */
+  --ds-radius-panel: 16px; --ds-radius-card: 12px; --ds-radius-chip: 999px;
+  --ds-shadow-card: 0 1px 2px rgba(16, 32, 28, .06);
+
+  /* --- Motion tokens --- */
+  --ds-ease-out:   cubic-bezier(0.22, 1, 0.36, 1);   /* entrances, slide change */
+  --ds-ease-inout: cubic-bezier(0.65, 0, 0.35, 1);   /* state changes */
+  --ds-dur-fast:   160ms;   /* hover, press, toggle feedback */
+  --ds-dur-base:   320ms;   /* panel/answer reveal, emphasis */
+  --ds-dur-slide:  450ms;   /* slide-to-slide transition */
+  --ds-dur-enter:  480ms;   /* content block entrance */
+  --ds-stagger-start: 60ms; /* first block starts after the slide begins moving */
+  --ds-stagger-step:  80ms; /* interval between blocks (max 6 steps = 0.54 s) */
+  --ds-shift-slide: 24px;   /* horizontal travel of a slide */
+  --ds-shift-enter: 12px;   /* vertical travel of a content block */
+}
+
+/* ---------- 1. Slide transition: directional fade-slide, no scale ---------- */
+/* Scale was removed: scaling text during the move blurs it on projectors. */
+#deck-viewport .slide {
+  transform: translateX(var(--ds-shift-slide));
+  transition: opacity var(--ds-dur-slide) var(--ds-ease-out),
+              transform var(--ds-dur-slide) var(--ds-ease-out),
+              visibility 0s linear var(--ds-dur-slide);
+  visibility: hidden;
+  will-change: opacity, transform;
+}
+#deck-viewport .slide.prev-out { transform: translateX(calc(-1 * var(--ds-shift-slide))); }
+#deck-viewport .slide.active {
+  transform: none;
+  visibility: visible;
+  transition: opacity var(--ds-dur-slide) var(--ds-ease-out),
+              transform var(--ds-dur-slide) var(--ds-ease-out),
+              visibility 0s;
+}
+
+/* ---------- 2. Content entrance: one pattern for every slide ---------- */
+/* .stagger (hand-placed, slides built first) and .ds-reveal (auto-assigned
+   by deck-system.js) share the same tokens, so all slides move alike.     */
+.slide .stagger, .slide .ds-reveal {
+  opacity: 0;
+  transform: translateY(var(--ds-shift-enter));
+  transition: opacity var(--ds-dur-enter) var(--ds-ease-out),
+              transform var(--ds-dur-enter) var(--ds-ease-out);
+}
+.slide.active .stagger, .slide.active .ds-reveal { opacity: 1; transform: none; }
+.slide.active .ds-reveal { transition-delay: calc(var(--ds-stagger-start) + var(--ds-i, 0) * var(--ds-stagger-step)); }
+.slide.active .stagger-1 { transition-delay: calc(var(--ds-stagger-start) + 0 * var(--ds-stagger-step)); }
+.slide.active .stagger-2 { transition-delay: calc(var(--ds-stagger-start) + 1 * var(--ds-stagger-step)); }
+.slide.active .stagger-3 { transition-delay: calc(var(--ds-stagger-start) + 2 * var(--ds-stagger-step)); }
+.slide.active .stagger-4 { transition-delay: calc(var(--ds-stagger-start) + 3 * var(--ds-stagger-step)); }
+.slide.active .stagger-5 { transition-delay: calc(var(--ds-stagger-start) + 4 * var(--ds-stagger-step)); }
+/* When the presenter jumps (Overview, G, Home/End, progress bar) the slide
+   appears at once: no choreography for non-adjacent jumps.               */
+#deck-viewport.ds-jump .slide, #deck-viewport.ds-jump .slide .stagger,
+#deck-viewport.ds-jump .slide .ds-reveal { transition-duration: 0s !important; transition-delay: 0s !important; }
+
+/* ---------- 3. Answer reveal (Show / hide answer, mock-check feedback) ---------- */
+.slide .ds-answer-in { animation: ds-answer var(--ds-dur-base) var(--ds-ease-out) both; }
+@keyframes ds-answer { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ---------- 4. Looping effects: purposeful and bounded ---------- */
+.margin-call-pulse { animation-iteration-count: 3 !important; }       /* was infinite */
+.slide:not(.active) .flow-line { animation-play-state: paused; }      /* no work off-screen */
+
+/* ---------- 5. Typography & header consistency ---------- */
+.slide:not(.slide-hero) > div:first-child h2.font-serif { font-size: var(--ds-fs-title) !important; line-height: 1.2; }
+.slide:not(.slide-hero) > div:first-child > div:first-child > span:first-child { font-size: var(--ds-fs-eyebrow); letter-spacing: .1em; }
+.slide:not(.slide-hero) > div:first-child { padding-bottom: 8px !important; }
+.ds-nowrap { white-space: nowrap; }
+/* Opt-in: add .ds-formula-bar to a one-line formula strip so labels never break mid-term. */
+.ds-formula-bar { gap: 14px; }
+.ds-formula-bar > div { gap: 12px !important; }
+.ds-formula-bar .font-mono.text-lg { font-size: 17px; white-space: nowrap; }
+.ds-formula-bar > div > span:first-child, .ds-formula-bar > span { white-space: nowrap; }
+
+/* ---------- 6. Scroll panels: say "there is more" visually ---------- */
+.slide .overflow-y-auto { scrollbar-width: thin; scrollbar-color: #A7B8B1 transparent; }
+.slide .overflow-y-auto::-webkit-scrollbar { width: 6px; }
+.slide .overflow-y-auto::-webkit-scrollbar-thumb { background: #A7B8B1; border-radius: 999px; }
+.slide .ds-more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
+                  mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); }
+
+/* ---------- 7. Interactive feedback ---------- */
+.slide button, #control-bar button { transition-duration: var(--ds-dur-fast); }
+.slide button:active, #control-bar button:active { transform: scale(.97); }
+.slide button:focus-visible, .slide input:focus-visible, .slide select:focus-visible,
+#control-bar button:focus-visible { outline: 2px solid var(--ds-gold); outline-offset: 2px; }
+
+/* ---------- 8. Presenter blackout (B or . key) ---------- */
+#ds-blackout { position: fixed; inset: 0; background: #000; z-index: 200; opacity: 0; pointer-events: none;
+               transition: opacity var(--ds-dur-base) var(--ds-ease-inout); }
+#ds-blackout.on { opacity: 1; pointer-events: auto; }
+
+/* ---------- 9. Reduced motion: keep fades short, drop all travel ---------- */
+@media (prefers-reduced-motion: reduce) {
+  #deck-viewport .slide, #deck-viewport .slide.prev-out, .slide .stagger, .slide .ds-reveal { transform: none !important; }
+  #deck-viewport .slide, .slide .stagger, .slide .ds-reveal { transition-duration: 120ms !important; transition-delay: 0s !important; }
+  .flow-line, .margin-call-pulse, .slide .ds-answer-in { animation: none !important; }
+  .slide button:active, #control-bar button:active { transform: none; }
+}

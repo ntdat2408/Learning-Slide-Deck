@@ -21,6 +21,8 @@ python3 -m pytest $S/tests -q
 - How to use the skill: `skills/learning-slide-deck/SKILL.md`
 - Spec format and slide types: `reference/deck-structure.md`
 - Review criteria, issue table and lessons learned: `reference/review-rubric.md`
+- Design tokens, motion rules and presenter keys: `reference/motion-system.md`
+- Apply the same system to an existing Tailwind deck: `html-design-system/apply_design_system.py`
 
 ## Notes before you use or share it
 

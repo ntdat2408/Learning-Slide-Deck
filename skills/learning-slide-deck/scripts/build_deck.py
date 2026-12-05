@@ -175,10 +175,13 @@ def validate(spec):
 
 # ---------------------------------------------------------------- rendering
 CSS = """
+:root{--ease:cubic-bezier(.22,1,.36,1);--ease-io:cubic-bezier(.65,0,.35,1);--d-fast:160ms;--d-base:320ms;--d-slide:450ms;--d-enter:480ms;--st0:60ms;--st:80ms;--sx:24px;--sy:12px}
 *{box-sizing:border-box}body{margin:0;background:#071E17;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#10201C}
 #deck{position:absolute;left:50%;top:50%;width:1280px;height:720px}
-section{display:none;position:relative;width:1280px;height:720px;padding:28px 40px 22px;background:#F5F7F6;border-radius:16px;overflow:hidden;flex-direction:column}
-section.on{display:flex}
+section{position:absolute;inset:0;display:flex;width:1280px;height:720px;padding:28px 40px 22px;background:#F5F7F6;border-radius:16px;overflow:hidden;flex-direction:column;
+opacity:0;visibility:hidden;transform:translateX(var(--sx));transition:opacity var(--d-slide) var(--ease),transform var(--d-slide) var(--ease),visibility 0s linear var(--d-slide)}
+section.past{transform:translateX(calc(-1 * var(--sx)))}
+section.on{opacity:1;visibility:visible;transform:none;transition:opacity var(--d-slide) var(--ease),transform var(--d-slide) var(--ease),visibility 0s}
 .hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #d7e0dc;padding-bottom:8px;margin-bottom:12px}
 .kick{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#00704A}
 h1{font-size:46px;color:#0B3B2E;margin:20px 0 8px}h2{font-size:28px;color:#0B3B2E;margin:2px 0 0}
@@ -208,14 +211,34 @@ td:first-child{font-weight:700}
 .gtabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.gtabs button{font-size:13px;padding:4px 10px;border-radius:8px;border:1px solid #cbd8d3;background:#fff;cursor:pointer}.gtabs button.on{background:#0B3B2E;color:#E2B65C}
 .gf{display:none}.gf.on{display:block}
 nav{position:fixed;bottom:10px;right:14px;display:flex;gap:6px;align-items:center}nav button{font-size:14px;padding:6px 14px;cursor:pointer}#pos{color:#fff;font:700 14px ui-monospace,monospace}
+/* motion system: see reference/motion-system.md */
+.rv{opacity:0;transform:translateY(var(--sy));transition:opacity var(--d-enter) var(--ease),transform var(--d-enter) var(--ease)}
+section.on .rv{opacity:1;transform:none;transition-delay:calc(var(--st0) + var(--i,0) * var(--st))}
+#deck.jump section,#deck.jump .rv{transition-duration:0s!important;transition-delay:0s!important}
+@keyframes fbin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.mcq.done .fb,.gf.on{animation:fbin var(--d-base) var(--ease) both}
+button{transition:transform var(--d-fast) var(--ease),background-color var(--d-fast) var(--ease)}button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible{outline:2px solid #C89B3C;outline-offset:2px}
+.card,.qs{scrollbar-width:thin}.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 32px),transparent);mask-image:linear-gradient(#000 calc(100% - 32px),transparent)}
+#bk{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity var(--d-base) var(--ease-io);z-index:9}#bk.on{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){section,section.past,.rv{transform:none!important}section,.rv{transition-duration:120ms!important;transition-delay:0s!important}.mcq.done .fb,.gf.on{animation:none}button:active{transform:none}}
 """
 
 JS = r"""
 const S=[...document.querySelectorAll('section.slide')],$=i=>document.getElementById(i);let cur=0;
-function goToSlide(i){if(i<0||i>=S.length)return;cur=i;S.forEach((s,k)=>s.classList.toggle('on',k===cur));$('pos').textContent=(cur+1)+' / '+S.length}
+S.forEach(s=>{const u=[];[...s.children].forEach(c=>{if(c.classList.contains('grid2'))u.push(...c.children);else u.push(c)});u.forEach((e,k)=>{e.classList.add('rv');e.style.setProperty('--i',Math.min(k,6))})});
+function more(){S[cur].querySelectorAll('.card,.qs').forEach(p=>p.classList.toggle('more',p.scrollHeight-p.clientHeight-p.scrollTop>6))}
+function goToSlide(i){if(i<0||i>=S.length)return;const D=$('deck'),jump=Math.abs(i-cur)>1;if(jump)D.classList.add('jump');cur=i;
+S.forEach((s,k)=>{s.classList.toggle('on',k===cur);s.classList.toggle('past',k<cur);s.inert=k!==cur});$('pos').textContent=(cur+1)+' / '+S.length;more();
+if(jump){void D.offsetWidth;requestAnimationFrame(()=>requestAnimationFrame(()=>D.classList.remove('jump')))}}
+const bk=document.createElement('div');bk.id='bk';document.body.appendChild(bk);bk.onclick=()=>bk.classList.remove('on');
+addEventListener('scroll',more,true);
 function fit(){$('deck').style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/1300,innerHeight/760)+')'}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g){goToSlide(+g.dataset.goto)}});
-addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight')goToSlide(cur+1);if(e.key==='ArrowLeft')goToSlide(cur-1);if(e.key==='g'||e.key==='G')goToSlide(S.length-1)});
+addEventListener('keydown',e=>{const t=e.target.tagName;if(/INPUT|TEXTAREA|SELECT/.test(t))return;if(t==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
+if(bk.classList.contains('on')&&!/^[bB.]$/.test(e.key)){e.preventDefault();bk.classList.remove('on');return}
+const k=e.key;if(k==='ArrowRight'||k==='PageDown'||k===' '){e.preventDefault();goToSlide(cur+1)}else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();goToSlide(cur-1)}
+else if(k==='Home')goToSlide(0);else if(k==='End')goToSlide(S.length-1);else if(k==='g'||k==='G')goToSlide(S.length-1);else if(/^[bB.]$/.test(k))bk.classList.toggle('on')});
 function pick(b){const q=b.closest('.mcq');if(q.classList.contains('done'))return;q.classList.add('done');const ok=b.dataset.l===q.dataset.ans;
 b.classList.add(ok?'ok':'no');if(!ok)q.querySelector('[data-l="'+q.dataset.ans+'"]').classList.add('ok');q.dataset.ok=ok?'1':'0';
 const s=q.closest('section'),sc=s.querySelector('.score');if(sc)sc.textContent=s.querySelectorAll('.mcq[data-ok="1"]').length}

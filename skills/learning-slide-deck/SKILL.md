@@ -39,6 +39,9 @@ break the links, counters, roadmap buttons or Formula Guide.
 4. **Build:** `python3 scripts/build_deck.py spec.json out.html`
    The builder refuses to build on a broken reference, a bad answer key or a failed
    numeric check.
+   The builder applies the design and motion system (`reference/motion-system.md`) on its
+   own. To bring an existing hand-made Tailwind deck in line with it, run
+   `python3 html-design-system/apply_design_system.py deck.html` (back the deck up first).
 5. **Test:** `python3 scripts/check_deck.py out.html` (add `--browser` when Playwright
    is installed, to catch JS errors and slide overflow). Fix every error.
 6. **Review and score** with `reference/review-rubric.md`. Fill in a review file like
@@ -57,5 +60,7 @@ break the links, counters, roadmap buttons or Formula Guide.
 - `scripts/score_deck.py` – five-criterion score from the checks plus the manual review.
 - `reference/review-rubric.md` – criteria, scoring anchors, issue table, lessons learned.
 - `reference/deck-structure.md` – slide types and layout conventions.
+- `reference/motion-system.md` – design tokens, motion rules and presenter keys.
+- `html-design-system/` – the same system as drop-in CSS/JS for existing Tailwind decks.
 - `examples/` – an original sample spec and review; `reference/example.html` is its build.
 - `tests/` – `python3 -m pytest skills/learning-slide-deck/tests`.

@@ -1,0 +1,83 @@
+{
+ "lang": "en",
+ "outcomes": [
+  "calculate the future value of a single amount",
+  "calculate the present value of a single amount and explain a discount factor",
+  "convert a stated annual rate into an effective annual rate"
+ ],
+ "slides": [
+  {"id": "hero", "type": "hero", "kicker": "Sample deck • original content, illustrative numbers", "title": "Time Value of Money: Growing and Discounting", "body": "A short sample deck showing every slide type the builder supports."},
+  {"id": "fv", "type": "concept", "practice": "ex1", "kicker": "Topic 1 • Future value", "title": "Future Value: How Money Grows",
+   "terms": [["Future value (FV)", "the amount an investment is worth after growing at a rate r for n periods."], ["Compounding", "earning interest on interest already earned."]],
+   "body": "<p>Each period the balance is multiplied by (1 + r). After n periods it has been multiplied n times.</p><p class=\"src\">Source: sample notes, section 1.</p>",
+   "formula": "FV = PV × (1 + r)<sup>n</sup>",
+   "plain": "start with today's amount and grow it once for every period.",
+   "calc": {"inputs": [{"name": "pv", "label": "PV", "value": 1000}, {"name": "r", "label": "r (%)", "value": 6}, {"name": "n", "label": "n (years)", "value": 10}], "expr": "pv*Math.pow(1+r/100,n)", "output": "FV", "dp": 2},
+   "example": "1,000 at 6% for 10 years: 1,000 × 1.06<sup>10</sup> = 1,790.85 (illustrative).",
+   "trap": "n counts periods, not years, when compounding is more frequent than annual."},
+  {"id": "pv", "type": "concept", "practice": "ex1", "kicker": "Topic 2 • Present value", "title": "Present Value and the Discount Factor",
+   "terms": [["Present value (PV)", "today's value of an amount received in the future."], ["Discount factor", "1 / (1 + r)<sup>n</sup>, the present value of 1 received in n periods."]],
+   "body": "<p>Discounting reverses growth: divide by (1 + r) once for every period.</p><p class=\"src\">Source: sample notes, section 2.</p>",
+   "formula": "PV = FV / (1 + r)<sup>n</sup>",
+   "plain": "take the future amount and shrink it once for every period.",
+   "calc": {"inputs": [{"name": "fv", "label": "FV", "value": 1210}, {"name": "r", "label": "r (%)", "value": 10}, {"name": "n", "label": "n (years)", "value": 2}], "expr": "fv/Math.pow(1+r/100,n)", "output": "PV", "dp": 2},
+   "example": "1,210 in 2 years at 10%: 1,210 / 1.10<sup>2</sup> = 1,000 (illustrative).",
+   "trap": "a higher rate gives a lower present value, not a higher one."},
+  {"id": "ear", "type": "concept", "practice": "ex1", "kicker": "Topic 3 • Effective rates", "title": "Stated Rate vs. Effective Annual Rate",
+   "terms": [["Stated annual rate (APR)", "the quoted yearly rate before compounding within the year."], ["Effective annual rate (EAR)", "the yearly growth actually earned after compounding m times a year."]],
+   "body": "<p>With m compounding periods a year, each period earns APR/m. Compounding more often raises the EAR for the same stated rate.</p><p class=\"src\">Source: sample notes, section 3.</p>",
+   "formula": "EAR = (1 + APR/m)<sup>m</sup> − 1",
+   "plain": "split the stated rate into m pieces, compound them, and subtract the starting 1.",
+   "calc": {"inputs": [{"name": "apr", "label": "APR (%)", "value": 12}, {"name": "m", "label": "m", "value": 12}], "expr": "(Math.pow(1+apr/100/m,m)-1)*100", "output": "EAR (%)", "dp": 4},
+   "example": "12% compounded monthly: 1.01<sup>12</sup> − 1 = 12.6825% (illustrative).",
+   "trap": "the stated rate is not the effective rate unless compounding is annual."},
+  {"id": "sum1", "type": "summary", "kicker": "Topics 1–3 • Summary before the exercises", "title": "Growing, Discounting, Converting: Side by Side",
+   "columns": ["", "Future value", "Present value", "Effective annual rate"],
+   "rows": [["Question", "What will it be worth?", "What is it worth today?", "What do I really earn a year?"],
+            ["Formula", "PV(1 + r)<sup>n</sup>", "FV / (1 + r)<sup>n</sup>", "(1 + APR/m)<sup>m</sup> − 1"],
+            ["Higher r", "FV rises", "PV falls", "EAR rises"],
+            ["Slides", "2", "3", "4"]],
+   "notes": ["Common thread: every formula multiplies or divides by (1 + rate) once per period."]},
+  {"id": "ex1", "type": "exercises", "review": ["fv", "pv", "ear"], "kicker": "Topics 1–3 • Exercises", "title": "Exercises: Growth, Discounting and Rates",
+   "questions": [
+    {"stem": "500 is deposited at 4% a year for 2 years. Final value?", "options": ["540.00", "540.80", "541.60"], "answer": "B", "explain": "500 × 1.04<sup>2</sup> = 540.80. A ignores compounding.", "source": "sample notes, Q1"},
+    {"stem": "What amount today grows to 1,210 in 2 years at 10%?", "options": ["1,000", "1,100", "990"], "answer": "A", "explain": "1,210 / 1.10<sup>2</sup> = 1,000. B discounts one year only.", "source": "sample notes, Q2"},
+    {"stem": "EAR of 12% compounded monthly?", "options": ["12.00%", "12.36%", "12.68%"], "answer": "C", "explain": "1.01<sup>12</sup> − 1 = 12.68%. B is semiannual compounding.", "source": "sample notes, Q3"},
+    {"stem": "Which earns more over a year: 8% compounded annually or 7.8% compounded monthly?", "options": ["8% annually", "7.8% monthly", "They are equal"], "answer": "B", "explain": "(1 + 0.078/12)<sup>12</sup> − 1 = 8.08% &gt; 8%.", "source": "sample notes, Q4"}
+   ]},
+  {"id": "mock", "type": "mock", "kicker": "Self-test • 10 questions", "title": "Mock Check: Time Value of Money", "intro": "Exam format: pick one answer; the explanation links back to the slide that teaches it.",
+   "questions": [
+    {"stem": "FV of 2,000 at 5% for 3 years?", "options": ["2,300.00", "2,315.25", "2,331.00"], "answer": "B", "explain": "2,000 × 1.05<sup>3</sup> = 2,315.25.", "review": "fv"},
+    {"stem": "PV of 5,000 due in 4 years at 6%?", "options": ["3,960.47", "3,800.00", "4,716.98"], "answer": "A", "explain": "5,000 / 1.06<sup>4</sup> = 3,960.47.", "review": "pv"},
+    {"stem": "At 7% a year, about how long does money take to double?", "options": ["10.24 years", "14.29 years", "7.00 years"], "answer": "A", "explain": "1.07<sup>n</sup> = 2 ⇒ n = ln 2 / ln 1.07 = 10.24.", "review": "fv"},
+    {"stem": "EAR of 6% compounded quarterly?", "options": ["6.000%", "6.090%", "6.136%"], "answer": "C", "explain": "1.015<sup>4</sup> − 1 = 6.136%.", "review": "ear"},
+    {"stem": "A higher discount rate makes the PV of a fixed future amount…", "options": ["lower", "higher", "unchanged"], "answer": "A", "explain": "The rate is in the denominator.", "review": "pv"},
+    {"stem": "With r &gt; 0, a longer horizon makes the FV…", "options": ["smaller", "larger", "unchanged"], "answer": "B", "explain": "One more multiplication by (1 + r) per period.", "review": "fv"},
+    {"stem": "Discount factor for 3 years at 4%?", "options": ["0.8890", "0.8800", "1.1249"], "answer": "A", "explain": "1 / 1.04<sup>3</sup> = 0.8890. C is the growth factor.", "review": "pv"},
+    {"stem": "Same stated rate, more frequent compounding: the EAR is…", "options": ["lower", "unchanged", "higher"], "answer": "C", "explain": "Interest on interest is earned more often.", "review": "ear"},
+    {"stem": "1,000 earns 3% in year 1 and 5% in year 2. Value after 2 years?", "options": ["1,080.00", "1,081.50", "1,082.43"], "answer": "B", "explain": "1,000 × 1.03 × 1.05 = 1,081.50.", "review": "fv"},
+    {"stem": "EAR of 12% compounded semiannually?", "options": ["12.36%", "12.00%", "12.68%"], "answer": "A", "explain": "1.06<sup>2</sup> − 1 = 12.36%.", "review": "ear"}
+   ]},
+  {"id": "guide", "type": "guide", "kicker": "Formula Guide • read each formula as a sentence", "title": "Formula Guide",
+   "formulas": [
+    {"name": "Future value", "formula": "FV = PV × (1 + r)<sup>n</sup>", "plain": "grow today's amount once per period.", "legend": [["PV", "amount today"], ["r", "rate per period"], ["n", "number of periods"]], "example": "1,000 × 1.06<sup>10</sup> = 1,790.85", "tip": "Match r and n to the same period length.", "slide": "fv"},
+    {"name": "Present value", "formula": "PV = FV / (1 + r)<sup>n</sup>", "plain": "shrink the future amount once per period.", "legend": [["FV", "future amount"], ["1/(1 + r)<sup>n</sup>", "discount factor"]], "example": "1,210 / 1.10<sup>2</sup> = 1,000", "tip": "Higher rate, lower PV.", "slide": "pv"},
+    {"name": "Effective annual rate", "formula": "EAR = (1 + APR/m)<sup>m</sup> − 1", "plain": "compound the per-period rate over a year.", "legend": [["APR", "stated annual rate"], ["m", "compounding periods per year"]], "example": "1.01<sup>12</sup> − 1 = 12.68%", "tip": "More frequent compounding, higher EAR.", "slide": "ear"}
+   ]}
+ ],
+ "checks": [
+  {"label": "FV example", "expr": "1000*1.06**10", "expect": 1790.85},
+  {"label": "PV example", "expr": "1210/1.10**2", "expect": 1000.0},
+  {"label": "EAR monthly", "expr": "(1.01**12-1)*100", "expect": 12.6825, "tol": 0.0001},
+  {"label": "Ex Q1", "expr": "500*1.04**2", "expect": 540.80},
+  {"label": "Ex Q3", "expr": "(1.01**12-1)*100", "expect": 12.68, "tol": 0.005},
+  {"label": "Ex Q4", "expr": "((1+0.078/12)**12-1)*100", "expect": 8.08, "tol": 0.005},
+  {"label": "Mock Q1", "expr": "2000*1.05**3", "expect": 2315.25},
+  {"label": "Mock Q2", "expr": "5000/1.06**4", "expect": 3960.47},
+  {"label": "Mock Q3", "expr": "math.log(2)/math.log(1.07)", "expect": 10.24},
+  {"label": "Mock Q4", "expr": "(1.015**4-1)*100", "expect": 6.136, "tol": 0.0005},
+  {"label": "Mock Q7", "expr": "1/1.04**3", "expect": 0.8890, "tol": 0.00005},
+  {"label": "Mock Q9", "expr": "1000*1.03*1.05", "expect": 1081.50},
+  {"label": "Mock Q10", "expr": "(1.06**2-1)*100", "expect": 12.36}
+ ]
+}

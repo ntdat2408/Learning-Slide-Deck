@@ -213,6 +213,55 @@ def test_score_cli(tmp_path, spec):
     assert score_deck.main(["score_deck.py", str(out)]) == 1
 
 
+# ---------- security ----------
+
+@pytest.mark.parametrize("expr", [
+    "().__class__.__base__.__subclasses__()",
+    "__import__('os').system('true')",
+    "open('/etc/passwd').read()",
+    "(lambda: 1)()",
+    "10**10**10",
+])
+def test_numeric_check_cannot_run_code(spec, expr):
+    spec["checks"] = [{"label": "evil", "expr": expr, "expect": 1}]
+    with pytest.raises(build_deck.SpecError, match="cannot evaluate"):
+        build_deck.render(spec)
+
+
+def test_numeric_check_allows_arithmetic_and_math():
+    assert abs(build_deck.safe_eval("math.log(2)/math.log(1.07)") - 10.2448) < 1e-4
+    assert build_deck.safe_eval("max(1, -2) + abs(-3) * 2**3") == 25
+
+
+@pytest.mark.parametrize("field,value", [
+    ("expr", "alert(1)"),
+    ("expr", "pv*Math.constructor"),
+    ("expr", "pv;fetch('x')"),
+    ("expr", "pv+`x`"),
+])
+def test_calculator_expr_is_arithmetic_only(spec, field, value):
+    _slide(spec, "fv")["calc"][field] = value
+    with pytest.raises(build_deck.SpecError, match="calculator"):
+        build_deck.render(spec)
+
+
+def test_calculator_input_name_and_value_are_checked(spec):
+    bad = copy.deepcopy(spec)
+    _slide(bad, "fv")["calc"]["inputs"][0]["name"] = 'pv" onfocus="alert(1)'
+    with pytest.raises(build_deck.SpecError, match="identifier"):
+        build_deck.render(bad)
+    bad = copy.deepcopy(spec)
+    _slide(bad, "fv")["calc"]["inputs"][0]["value"] = '1" onfocus="alert(1)'
+    with pytest.raises(build_deck.SpecError, match="numeric"):
+        build_deck.render(bad)
+
+
+def test_lang_attribute_is_escaped(spec):
+    spec["lang"] = 'en"><script>alert(1)</script>'
+    doc = build_deck.render(spec)
+    assert "<script>alert(1)</script>" not in doc
+
+
 # ---------- browser (optional) ----------
 
 def test_browser_no_js_errors_no_overflow(tmp_path, spec):

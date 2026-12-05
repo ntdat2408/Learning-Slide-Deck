@@ -5,10 +5,18 @@ Usage: python3 build_deck.py spec.json out.html
 Slides refer to each other by id; the builder turns ids into slide numbers, so links,
 counters, roadmap buttons and the Formula Guide stay correct when slides move.
 The build stops on a broken reference, a bad answer key or a failed numeric check.
+
+Security: text fields in the spec (title, body, stem, options, explain, formula...) are
+inserted as HTML on purpose, so a spec is trusted input, like source code. Only build
+specs you wrote or have read. Numeric checks and calculator expressions are restricted to
+arithmetic, so they cannot run code.
 """
+import ast
 import html
 import json
 import math
+import operator
+import re
 import sys
 
 TYPES = {"hero", "concept", "summary", "exercises", "mock", "guide"}
@@ -19,10 +27,79 @@ class SpecError(ValueError):
 
 
 # ---------------------------------------------------------------- validation
+_BINOPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+           ast.Div: operator.truediv, ast.Pow: operator.pow, ast.Mod: operator.mod}
+_UNOPS = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+_FUNCS = {"abs": abs, "max": max, "min": min}
+_MATH = {k: getattr(math, k) for k in ("sqrt", "exp", "log", "log10", "pow", "floor", "ceil", "e", "pi")}
+
+
+def safe_eval(expr):
+    """Evaluate arithmetic only: numbers, + - * / ** %, abs/max/min and math.<fn>.
+    No names, attributes or calls beyond that list, so a spec cannot run code."""
+    def ev(n):
+        if isinstance(n, ast.Expression):
+            return ev(n.body)
+        if isinstance(n, ast.Constant) and type(n.value) in (int, float):
+            return n.value
+        if isinstance(n, ast.BinOp) and type(n.op) in _BINOPS:
+            l, r = ev(n.left), ev(n.right)
+            if isinstance(n.op, ast.Pow) and abs(r) > 1000:
+                raise ValueError("exponent too large")
+            return _BINOPS[type(n.op)](l, r)
+        if isinstance(n, ast.UnaryOp) and type(n.op) in _UNOPS:
+            return _UNOPS[type(n.op)](ev(n.operand))
+        if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == "math" and n.attr in _MATH:
+            return _MATH[n.attr]
+        if isinstance(n, ast.Call) and not n.keywords:
+            f = n.func
+            if isinstance(f, ast.Name) and f.id in _FUNCS:
+                fn = _FUNCS[f.id]
+            elif isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == "math" and f.attr in _MATH:
+                fn = _MATH[f.attr]
+            else:
+                raise ValueError("function not allowed")
+            return fn(*[ev(a) for a in n.args])
+        raise ValueError(f"not allowed: {type(n).__name__}")
+    return ev(ast.parse(str(expr), mode="eval"))
+
+
+_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_JS_TOKEN = re.compile(r"\s*(Math\.[a-z0-9]+|[A-Za-z_][A-Za-z0-9_]*|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\*\*|[-+*/%(),.])")
+_JS_MATH = {"Math.pow", "Math.sqrt", "Math.exp", "Math.log", "Math.log10", "Math.abs", "Math.max",
+            "Math.min", "Math.round", "Math.floor", "Math.ceil", "Math.E", "Math.PI"}
+
+
+def _check_calc(c, where):
+    """A calculator's expr runs in the browser, so allow only arithmetic on its own inputs."""
+    names = [str(i.get("name", "")) for i in c.get("inputs", [])]
+    for nm in names:
+        if not _IDENT.match(nm) or nm.startswith("Math"):
+            raise SpecError(f"{where}: calculator input name '{nm}' must be a plain identifier")
+    for i in c["inputs"]:
+        try:
+            float(i.get("value"))
+        except (TypeError, ValueError):
+            raise SpecError(f"{where}: calculator input '{i.get('name')}' needs a numeric value")
+    expr, k = str(c.get("expr", "")), 0
+    while k < len(expr.rstrip()):
+        m = _JS_TOKEN.match(expr, k)
+        if not m:
+            raise SpecError(f"{where}: calculator expr has a character that is not allowed at position {k}")
+        tok = m.group(1)
+        if tok.startswith("Math.") and tok not in _JS_MATH:
+            raise SpecError(f"{where}: calculator expr uses {tok}, which is not allowed")
+        if _IDENT.match(tok) and not tok.startswith("Math") and tok not in names:
+            raise SpecError(f"{where}: calculator expr uses '{tok}', which is not one of its inputs")
+        k = m.end()
+    if not isinstance(c.get("dp", 2), int):
+        raise SpecError(f"{where}: calculator dp must be an integer")
+
+
 def _num_check(chk):
-    """Recompute one number shown on a slide. expr uses Python syntax with math."""
+    """Recompute one number shown on a slide. expr: arithmetic in Python syntax with math.<fn>."""
     try:
-        got = eval(chk["expr"], {"__builtins__": {}}, {"math": math, "abs": abs, "max": max, "min": min})
+        got = safe_eval(chk["expr"])
     except Exception as e:  # noqa: BLE001
         raise SpecError(f"check '{chk.get('label', chk['expr'])}': cannot evaluate ({e})")
     tol = chk.get("tol", 0.005)
@@ -61,6 +138,8 @@ def validate(spec):
     by_id = {s["id"]: s for s in slides}
     for s in slides:
         t, sid = s["type"], s["id"]
+        if s.get("calc"):
+            _check_calc(s["calc"], sid)
         if t == "concept":
             p = s.get("practice")
             if p not in by_id or by_id[p]["type"] != "exercises":
@@ -179,9 +258,9 @@ def _mcq(q, k, pos, with_review):
 
 
 def _calc(c):
-    inputs = "".join(f'<label>{E(i["label"])}<input type="number" step="any" name="{i["name"]}" value="{i["value"]}"></label>'
+    inputs = "".join(f'<label>{E(i["label"])}<input type="number" step="any" name="{E(i["name"])}" value="{E(str(i["value"]))}"></label>'
                      for i in c["inputs"])
-    return (f'<div class="calc" data-expr="{E(c["expr"])}" data-dp="{c.get("dp", 2)}">{inputs}'
+    return (f'<div class="calc" data-expr="{E(c["expr"])}" data-dp="{int(c.get("dp", 2))}">{inputs}'
             f'<div>{E(c["output"])}: <span class="out"></span></div></div>')
 
 
@@ -239,7 +318,7 @@ def render(spec):
                        f'<button class="chip" data-goto="{go}">See it on slide {go + 1}</button></div>')
             body = _header(s, n, total, pos) + f'<div class="card"><div class="gtabs">{tabs}</div>{fs}</div>'
         out.append(f'<section class="slide" data-id="{E(s["id"])}" data-type="{t}" data-title="{E(s["title"])}">{body}</section>')
-    return (f'<!doctype html><html lang="{spec.get("lang", "en")}"><head><meta charset="utf-8">'
+    return (f'<!doctype html><html lang="{E(str(spec.get("lang", "en")))}"><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width"><title>{E(spec["slides"][0]["title"])}</title>'
             f'<style>{CSS}</style></head><body><div id="deck">{"".join(out)}</div>'
             '<nav><span id="pos"></span><button onclick="goToSlide(cur-1)">Prev</button>'

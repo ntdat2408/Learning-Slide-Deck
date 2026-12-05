@@ -22,4 +22,19 @@ python3 -m pytest $S/tests -q
 - Spec format and slide types: `reference/deck-structure.md`
 - Review criteria, issue table and lessons learned: `reference/review-rubric.md`
 
-All sample content is original and uses made-up numbers.
+## Notes before you use or share it
+
+- **Scores are a self-assessment.** The automatic part of `score_deck.py` checks structure only
+  (links, counters, question format, font size, browser errors). Ease of understanding and
+  accuracy come from a manual review file written by whoever built the deck. The sample
+  review is the author's own scoring of the sample deck, not an independent review.
+- **A spec is trusted input.** Text fields are inserted into the deck as HTML, so only build
+  specs you wrote or have read. Numeric checks and calculator formulas are limited to
+  arithmetic and cannot run code.
+- **Source material.** Use only material you have the right to use, and do not commit
+  copyrighted course text, questions or exhibits to a shared copy of this repository.
+  All sample content here is original and uses made-up numbers.
+
+## License
+
+MIT, see `LICENSE`.

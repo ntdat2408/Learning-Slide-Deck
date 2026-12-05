@@ -1,8 +1,23 @@
 {
  "reviewer": "sample self-review of examples/sample_spec.json (not an independent review)",
- "ease": {"score": 9.5, "evidence": "Every term used in a formula is in a Key terms box on its slide (FV, PV, discount factor, APR, EAR); each formula has a plain-words line, a calculator and a worked example; one exam trap per concept slide."},
- "accuracy": {"score": 9.5, "evidence": "All 13 numbers shown on slides are recomputed by the builder's checks; every exercise names its source; no content beyond the sample notes."},
- "logic": {"score": 9.5, "evidence": "Order: FV, PV, EAR, summary, exercises, mock, guide; every concept slide links to the exercises and back."},
- "exam": {"score": 9.0, "evidence": "All 14 questions show three options with explanations; 10-question scored mock check with review links."},
- "presentation": {"score": 9.0, "evidence": "Screenshots of all 8 slides: no overflow, text 13 px or larger, one style for traps and chips."}
+ "ease": {
+  "score": 9.5,
+  "evidence": "Every symbol in the two formula cards has a legend line; each card has a plain-words reading and the An Phu worked example; one running case (An Phu) on slides 2-4; every slide has a teaching script."
+ },
+ "accuracy": {
+  "score": 9.5,
+  "evidence": "All 11 numbers in checks and the 10 chart readouts/presets with expect are recomputed by the builder; the sample notes are the only source and all numbers are labelled illustrative."
+ },
+ "logic": {
+  "score": 9.5,
+  "evidence": "Order: price, curve, case, summary, exercises, mock, guide in one block; every theory slide links to slide 6 and slide 6 links back to slides 2-4."
+ },
+ "exam": {
+  "score": 9.0,
+  "evidence": "All 14 questions show every option with an answer and explanation; 10-question scored mock with a review link on each answer."
+ },
+ "presentation": {
+  "score": 9.0,
+  "evidence": "Screenshots of all 8 slides at 1300x800: no overflow, charts draw and respond to sliders and presets, text 13 px or larger."
+ }
 }

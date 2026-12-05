@@ -1,0 +1,68 @@
+{
+ "lang": "vi",
+ "title": "Mẫu không công thức: Quang hợp",
+ "outcomes": ["nêu nguyên liệu, sản phẩm và nơi diễn ra quang hợp", "phân biệt pha sáng và pha tối (chu trình Calvin)", "giải thích vì sao lá cây có màu xanh lục"],
+ "case": {"name": "Vườn rau của chị Lan", "intro": "Một tình huống tự viết, dùng xuyên suốt để nối các ý.",
+  "facts": ["Hai luống rau: một luống nắng đủ, một luống bị che", "Chị Lan quan sát lá và sự lớn của cây trong 2 tuần"],
+  "note": "Tình huống và quan sát là giả định; kiến thức sinh học lấy từ tài liệu nguồn của người dạy."},
+ "blocks": [{"id": "qh", "title": "Quang hợp", "tag": "Phần 1"}],
+ "slides": [
+  {"id": "hero", "type": "hero", "kicker": "Ví dụ mẫu • nội dung tự viết • môn không có công thức", "title": "Quang hợp ở thực vật",
+   "body": "Ví dụ cho thấy skill dùng được cho môn không có công thức: không có bảng công thức, câu hỏi 4 lựa chọn, nhãn giao diện tiếng Việt và bảng thuật ngữ thay cho Formula Guide.",
+   "say": "Hôm nay ta tìm hiểu cây xanh tự làm ra thức ăn như thế nào. Ta sẽ theo vườn rau của chị Lan suốt buổi học."},
+  {"id": "khai", "type": "concept", "block": "qh", "practice": "ex", "kicker": "Phần 1 • Ý 1", "title": "Quang hợp là gì và diễn ra ở đâu",
+   "terms": [{"term": "Quang hợp", "def": "quá trình cây xanh dùng năng lượng ánh sáng để tạo chất hữu cơ (glucose) từ CO<sub>2</sub> và nước, đồng thời giải phóng O<sub>2</sub>."},
+             {"term": "Lục lạp", "def": "bào quan trong tế bào lá, nơi diễn ra quang hợp."},
+             {"term": "Diệp lục", "def": "sắc tố trong lục lạp, hấp thụ ánh sáng đỏ và xanh tím, phản xạ ánh sáng xanh lục."}],
+   "table": {"caption": "Đầu vào và đầu ra", "columns": ["", "Gồm", "Đi vào / ra lá qua"], "rows": [["Nguyên liệu", "CO<sub>2</sub>, nước", "khí khổng (CO<sub>2</sub>), rễ và mạch gỗ (nước)"], ["Năng lượng", "ánh sáng", "được diệp lục hấp thụ"], ["Sản phẩm", "glucose, O<sub>2</sub>", "O<sub>2</sub> ra qua khí khổng"]]},
+   "remember": "O<sub>2</sub> giải phóng ra có nguồn gốc từ nước, không phải từ CO<sub>2</sub>.",
+   "trap": "lá xanh vì diệp lục phản xạ ánh sáng lục, chứ không phải vì hấp thụ nó.",
+   "say": "Đọc bảng từ trên xuống: vào gì, nhờ gì, ra gì. Hỏi lớp: vì sao lá có màu xanh? Rồi chỉ vào dòng bẫy đề thi."},
+  {"id": "pha", "type": "concept", "block": "qh", "practice": "ex", "kicker": "Phần 1 • Ý 2", "title": "Hai pha: pha sáng và pha tối",
+   "terms": [{"term": "Pha sáng", "def": "giai đoạn cần ánh sáng, diễn ra ở màng thylakoid; tạo ATP, NADPH và giải phóng O<sub>2</sub> từ quang phân li nước."},
+             {"term": "Pha tối (chu trình Calvin)", "def": "giai đoạn diễn ra ở chất nền lục lạp (stroma); dùng ATP, NADPH để cố định CO<sub>2</sub> thành đường."}],
+   "table": {"caption": "So sánh hai pha", "columns": ["", "Pha sáng", "Pha tối"], "rows": [["Nơi diễn ra", "màng thylakoid", "chất nền (stroma)"], ["Cần ánh sáng trực tiếp", "có", "không"], ["Nhận vào", "ánh sáng, nước", "CO<sub>2</sub>, ATP, NADPH"], ["Tạo ra", "ATP, NADPH, O<sub>2</sub>", "đường"]]},
+   "remember": "pha tối không có nghĩa là xảy ra vào ban đêm; nó dùng sản phẩm của pha sáng.",
+   "say": "Hai pha nối với nhau như dây chuyền: pha sáng nạp năng lượng, pha tối dùng năng lượng đó để làm đường."},
+  {"id": "case", "type": "case", "block": "qh", "practice": "ex", "applies": ["khai", "pha"], "kicker": "Tình huống • Vườn rau chị Lan", "title": "Luống nắng và luống bị che",
+   "setup": "hai luống cùng giống rau, cùng tưới nước; một luống bị lưới che phần lớn ánh sáng.",
+   "panels": [
+    {"title": "Luống đủ nắng", "body": "<p>Pha sáng chạy đủ ⇒ nhiều ATP, NADPH ⇒ pha tối cố định nhiều CO<sub>2</sub> ⇒ cây có nhiều đường để lớn.</p>", "notes": ["Quan sát (giả định): lá xanh đậm, cây lớn nhanh."]},
+    {"title": "Luống bị che", "body": "<p>Thiếu ánh sáng ⇒ pha sáng tạo ít ATP, NADPH ⇒ pha tối chậm lại dù vẫn có CO<sub>2</sub> ⇒ cây lớn chậm.</p>", "notes": ["Quan sát (giả định): cây vươn cao tìm sáng, lá nhạt hơn."]}
+   ],
+   "say": "Cùng nước, cùng CO2, chỉ khác ánh sáng. Cho học sinh dự đoán trước khi mở phần quan sát."},
+  {"id": "sum", "type": "summary", "block": "qh", "kicker": "Phần 1 • Tổng kết trước bài tập", "title": "Quang hợp trong một bảng",
+   "columns": ["Câu hỏi", "Trả lời"], "rows": [["Ở đâu?", "lục lạp (pha sáng: thylakoid; pha tối: stroma)"], ["Cần gì?", "ánh sáng, CO<sub>2</sub>, nước"], ["Tạo gì?", "glucose, O<sub>2</sub>"], ["O<sub>2</sub> từ đâu?", "từ nước (quang phân li)"]],
+   "say": "Bốn câu hỏi, bốn câu trả lời. Học sinh đọc to từng dòng."},
+  {"id": "ex", "type": "exercises", "block": "qh", "review": ["khai", "pha", "case"], "kicker": "Phần 1 • Bài tập", "title": "Bài tập: Quang hợp",
+   "questions": [
+    {"stem": "Quang hợp diễn ra chủ yếu ở bào quan nào?", "options": ["Ti thể", "Lục lạp", "Nhân", "Ribosome"], "answer": "B", "explain": "Lục lạp chứa diệp lục. Ti thể là nơi hô hấp.", "source": "tài liệu mẫu, câu 1"},
+    {"stem": "Khí O<sub>2</sub> do quang hợp giải phóng có nguồn gốc từ…", "options": ["CO<sub>2</sub>", "glucose", "nước", "không khí"], "answer": "C", "explain": "Quang phân li nước ở pha sáng.", "source": "tài liệu mẫu, câu 2"},
+    {"stem": "Chu trình Calvin diễn ra ở…", "options": ["màng thylakoid", "chất nền lục lạp", "tế bào chất", "khí khổng"], "answer": "B", "explain": "Pha tối ở stroma.", "source": "tài liệu mẫu, câu 3"},
+    {"stem": "Đúng hay sai: pha tối chỉ xảy ra vào ban đêm.", "options": ["Đúng", "Sai"], "answer": "B", "explain": "Pha tối không cần ánh sáng trực tiếp nhưng cần ATP, NADPH từ pha sáng, nên diễn ra cả ban ngày.", "source": "tài liệu mẫu, câu 4"}
+   ],
+   "say": "Cho học sinh trả lời trước, sau đó bấm đáp án để xem giải thích."},
+  {"id": "mock", "type": "mock", "kicker": "Tự kiểm tra • 10 câu", "title": "Kiểm tra nhanh: Quang hợp",
+   "questions": [
+    {"stem": "Nguyên liệu của quang hợp là…", "options": ["O<sub>2</sub> và glucose", "CO<sub>2</sub> và nước", "ATP và O<sub>2</sub>", "nitơ và nước"], "answer": "B", "explain": "CO<sub>2</sub> + nước, nhờ năng lượng ánh sáng.", "review": "khai"},
+    {"stem": "Sản phẩm của quang hợp là…", "options": ["glucose và O<sub>2</sub>", "CO<sub>2</sub> và nước", "chỉ O<sub>2</sub>", "chỉ ATP"], "answer": "A", "explain": "Glucose và O<sub>2</sub>.", "review": "khai"},
+    {"stem": "Lá có màu xanh lục vì diệp lục…", "options": ["hấp thụ ánh sáng lục", "phản xạ ánh sáng lục", "tạo ra ánh sáng lục", "không liên quan"], "answer": "B", "explain": "Hấp thụ đỏ và xanh tím, phản xạ lục.", "review": "khai"},
+    {"stem": "CO<sub>2</sub> đi vào lá qua…", "options": ["rễ", "mạch gỗ", "khí khổng", "lục lạp"], "answer": "C", "explain": "Khí khổng trên lá.", "review": "khai"},
+    {"stem": "Pha sáng tạo ra…", "options": ["đường", "ATP, NADPH và O<sub>2</sub>", "CO<sub>2</sub>", "nước"], "answer": "B", "explain": "Xem bảng so sánh hai pha.", "review": "pha"},
+    {"stem": "Pha tối dùng gì từ pha sáng?", "options": ["O<sub>2</sub>", "ATP và NADPH", "glucose", "ánh sáng"], "answer": "B", "explain": "ATP, NADPH cung cấp năng lượng để cố định CO<sub>2</sub>.", "review": "pha"},
+    {"stem": "Pha sáng diễn ra ở…", "options": ["stroma", "màng thylakoid", "ti thể", "nhân"], "answer": "B", "explain": "Màng thylakoid chứa diệp lục.", "review": "pha"},
+    {"stem": "Luống rau bị che sáng lớn chậm chủ yếu vì…", "options": ["thiếu CO<sub>2</sub>", "pha sáng tạo ít ATP, NADPH", "thừa O<sub>2</sub>", "thiếu nước"], "answer": "B", "explain": "Tình huống: chỉ ánh sáng khác nhau.", "review": "case"},
+    {"stem": "Đúng hay sai: quang hợp giải phóng CO<sub>2</sub>.", "options": ["Đúng", "Sai"], "answer": "B", "explain": "Quang hợp hấp thụ CO<sub>2</sub>, giải phóng O<sub>2</sub>.", "review": "khai"},
+    {"stem": "Sắc tố chính hấp thụ ánh sáng trong quang hợp là…", "options": ["hemoglobin", "melanin", "diệp lục", "carotene duy nhất"], "answer": "C", "explain": "Diệp lục trong lục lạp.", "review": "khai"}
+   ],
+   "say": "Mười câu tự chấm điểm; mỗi đáp án có nút quay về slide dạy ý đó."},
+  {"id": "guide", "type": "guide", "kicker": "Bảng thuật ngữ • ôn nhanh", "title": "Bảng thuật ngữ",
+   "entries": [
+    {"name": "Quang hợp", "def": "dùng năng lượng ánh sáng tạo glucose từ CO<sub>2</sub> và nước, giải phóng O<sub>2</sub>.", "slide": "khai"},
+    {"name": "Diệp lục", "def": "sắc tố hấp thụ ánh sáng đỏ và xanh tím.", "slide": "khai"},
+    {"name": "Pha sáng", "def": "ở thylakoid; tạo ATP, NADPH, O<sub>2</sub>.", "slide": "pha"},
+    {"name": "Chu trình Calvin", "def": "ở stroma; cố định CO<sub>2</sub> thành đường.", "slide": "pha"}
+   ],
+   "say": "Trang ôn tập: mỗi thẻ là một thuật ngữ và nút quay lại slide."}
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "en": {
+  "practice": "Practice", "review": "Review", "key_terms": "Key terms", "plain": "In plain words",
+  "example": "Example", "book_example": "Worked example (from the source)", "trap": "Exam trap",
+  "remember": "Remember", "outcomes": "Learning outcomes", "score": "Score", "answer": "Answer",
+  "reset": "Reset", "prev": "Prev", "next": "Next", "guide": "Formula Guide", "overview": "Overview",
+  "notes": "Script", "nav_hint": "Arrow keys or Prev/Next to move; O for the overview; N for the teaching script.",
+  "guide_hint": "G opens the {guide}.", "case": "Case", "case_badge": "Case numbers are illustrative; formulas and book figures come from the source",
+  "applies": "Applies", "see_slide": "See it on slide", "solution": "Solution", "source": "Source",
+  "show_answer": "Show / hide answer", "questions": "Questions from the source", "scroll": "scroll",
+  "roadmap": "Roadmap", "slide": "slide", "presets": "Presets", "pick": "Pick one. Colours link each symbol to its meaning."
+ },
+ "vi": {
+  "practice": "Luyện tập", "review": "Ôn lại", "key_terms": "Thuật ngữ", "plain": "Nói đơn giản",
+  "example": "Ví dụ", "book_example": "Ví dụ giải mẫu (từ nguồn)", "trap": "Bẫy đề thi",
+  "remember": "Ghi nhớ", "outcomes": "Mục tiêu học tập", "score": "Điểm", "answer": "Đáp án",
+  "reset": "Làm lại", "prev": "Trước", "next": "Sau", "guide": "Bảng công thức", "overview": "Tổng quan",
+  "notes": "Lời giảng", "nav_hint": "Phím mũi tên hoặc Trước/Sau để chuyển; O xem tổng quan; N xem lời giảng.",
+  "guide_hint": "G mở {guide}.", "case": "Tình huống", "case_badge": "Số liệu tình huống là giả định; công thức và số của sách lấy từ nguồn",
+  "applies": "Áp dụng", "see_slide": "Xem ở slide", "solution": "Lời giải", "source": "Nguồn",
+  "show_answer": "Hiện / ẩn đáp án", "questions": "Câu hỏi từ nguồn", "scroll": "cuộn",
+  "roadmap": "Lộ trình", "slide": "slide", "presets": "Chọn nhanh", "pick": "Chọn một mục. Màu nối mỗi ký hiệu với nghĩa của nó."
+ }
+}

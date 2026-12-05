@@ -23,5 +23,7 @@ jobs:
           python skills/learning-slide-deck/scripts/build_deck.py skills/learning-slide-deck/examples/sample_spec.json /tmp/deck.html
           python skills/learning-slide-deck/scripts/check_deck.py /tmp/deck.html --browser
           python skills/learning-slide-deck/scripts/score_deck.py /tmp/deck.html --browser --review skills/learning-slide-deck/examples/sample_review.json
+          python skills/learning-slide-deck/scripts/build_deck.py skills/learning-slide-deck/examples/sample_no_formula_vi.json /tmp/deck_vi.html --script /tmp/script_vi.md
+          python skills/learning-slide-deck/scripts/check_deck.py /tmp/deck_vi.html --browser
       - name: Tests
         run: python -m pytest skills/learning-slide-deck/tests -q

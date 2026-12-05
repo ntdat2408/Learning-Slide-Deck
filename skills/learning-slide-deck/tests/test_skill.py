@@ -1,0 +1,229 @@
+"""Tests for the learning-slide-deck skill: build, check, score.
+
+Run from the repo root:  python3 -m pytest skills/learning-slide-deck/tests -q
+"""
+import copy
+import json
+import os
+import re
+import sys
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+
+import build_deck  # noqa: E402
+import check_deck  # noqa: E402
+import score_deck  # noqa: E402
+
+SPEC = os.path.join(ROOT, "examples", "sample_spec.json")
+REVIEW = os.path.join(ROOT, "examples", "sample_review.json")
+
+
+@pytest.fixture
+def spec():
+    with open(SPEC, encoding="utf-8") as f:
+        return json.load(f)
+
+
+@pytest.fixture
+def review():
+    with open(REVIEW, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _slide(spec, sid):
+    return next(s for s in spec["slides"] if s["id"] == sid)
+
+
+# ---------- build ----------
+
+def test_example_builds_and_checks_clean(spec):
+    doc = build_deck.render(spec)
+    res = check_deck.check_html(doc)
+    assert res["errors"] == []
+    assert res["warnings"] == []
+    m = res["metrics"]
+    assert m["slides"] == len(spec["slides"])
+    assert m["mcq_full"] == m["mcq_total"] > 0
+    assert m["gotos_ok"] == m["gotos"]
+    assert m["mock_questions"] >= 10
+
+
+def test_built_deck_is_self_contained(spec):
+    doc = build_deck.render(spec)
+    assert not re.search(r'<(script|link)[^>]+(src|href)="https?://', doc)
+
+
+def test_reference_example_is_up_to_date(spec):
+    with open(os.path.join(ROOT, "reference", "example.html"), encoding="utf-8") as f:
+        assert f.read() == build_deck.render(spec), "rebuild reference/example.html from examples/sample_spec.json"
+
+
+def test_cli_build(tmp_path):
+    out = tmp_path / "deck.html"
+    assert build_deck.main(["build_deck.py", SPEC, str(out)]) == 0
+    assert out.read_text(encoding="utf-8").lower().startswith("<!doctype html>")
+
+
+def test_missing_option_rejected(spec):
+    _slide(spec, "ex1")["questions"][0]["options"].pop()
+    with pytest.raises(build_deck.SpecError, match="option"):
+        build_deck.render(spec)
+
+
+def test_answer_outside_options_rejected(spec):
+    _slide(spec, "ex1")["questions"][0]["answer"] = "D"
+    with pytest.raises(build_deck.SpecError):
+        build_deck.render(spec)
+
+
+def test_missing_explanation_rejected(spec):
+    _slide(spec, "ex1")["questions"][0]["explain"] = ""
+    with pytest.raises(build_deck.SpecError):
+        build_deck.render(spec)
+
+
+def test_bad_practice_reference_rejected(spec):
+    _slide(spec, "fv")["practice"] = "nope"
+    with pytest.raises(build_deck.SpecError, match="practice"):
+        build_deck.render(spec)
+
+
+def test_bad_mock_review_reference_rejected(spec):
+    _slide(spec, "mock")["questions"][0]["review"] = "nope"
+    with pytest.raises(build_deck.SpecError, match="review"):
+        build_deck.render(spec)
+
+
+def test_duplicate_id_rejected(spec):
+    _slide(spec, "pv")["id"] = "fv"
+    with pytest.raises(build_deck.SpecError):
+        build_deck.render(spec)
+
+
+def test_failed_numeric_check_rejected(spec):
+    spec["checks"][0]["expect"] = 1234.0
+    with pytest.raises(build_deck.SpecError, match="FV example"):
+        build_deck.render(spec)
+
+
+def test_unsafe_check_expression_rejected(spec):
+    spec["checks"][0]["expr"] = "__import__('os').system('echo hi')"
+    with pytest.raises(build_deck.SpecError):
+        build_deck.render(spec)
+
+
+def test_exercise_before_its_concept_rejected(spec):
+    slides = spec["slides"]
+    ex = slides.pop(next(i for i, s in enumerate(slides) if s["id"] == "ex1"))
+    slides.insert(1, ex)
+    with pytest.raises(build_deck.SpecError):
+        build_deck.render(spec)
+
+
+def test_hero_and_guide_positions_enforced(spec):
+    spec["slides"].append(spec["slides"].pop(0))
+    with pytest.raises(build_deck.SpecError):
+        build_deck.render(spec)
+
+
+def test_links_follow_slide_ids_after_insert(spec):
+    """Adding a slide must renumber every cross-link (the bug this builder exists to prevent)."""
+    extra = copy.deepcopy(_slide(spec, "pv"))
+    extra.update(id="pv2", title="Present value, second look")
+    spec["slides"].insert(3, extra)
+    res = check_deck.check_html(build_deck.render(spec))
+    assert res["errors"] == []
+    assert res["metrics"]["slides"] == 9
+
+
+def test_cli_build_failure_returns_1(tmp_path, spec):
+    spec["checks"][0]["expect"] = 1.0
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps(spec), encoding="utf-8")
+    assert build_deck.main(["build_deck.py", str(bad), str(tmp_path / "x.html")]) == 1
+
+
+# ---------- check ----------
+
+def test_tampered_counter_flagged(spec):
+    n = len(spec["slides"])
+    doc = build_deck.render(spec).replace(f"02 / {n}<", f"03 / {n}<", 1)
+    assert doc != build_deck.render(spec)
+    assert any("counter" in e.lower() for e in check_deck.check_html(doc)["errors"])
+
+
+def test_out_of_range_goto_flagged(spec):
+    doc = re.sub(r'data-goto="\d+"', 'data-goto="99"', build_deck.render(spec), count=1)
+    assert check_deck.check_html(doc)["errors"]
+
+
+def test_two_option_question_flagged(spec):
+    doc = build_deck.render(spec)
+    doc2 = re.sub(r'<button class="opt" data-l="C"[^>]*>.*?</button>', "", doc, count=1, flags=re.S)
+    assert doc2 != doc
+    assert check_deck.check_html(doc2)["errors"]
+
+
+def test_small_font_flagged(spec):
+    doc = build_deck.render(spec).replace("</style>", ".tiny{font-size:10px}</style>", 1)
+    assert check_deck.check_html(doc)["errors"]
+
+
+# ---------- score ----------
+
+def test_example_scores_at_least_9(spec, review):
+    out = score_deck.score(check_deck.check_html(build_deck.render(spec)), review)
+    assert out["passed"], out
+    assert out["overall"] >= 9
+    assert all(v >= 9 for v in out["criteria"].values())
+
+
+def test_no_review_is_incomplete(spec):
+    out = score_deck.score(check_deck.check_html(build_deck.render(spec)), None)
+    assert out["incomplete"] and out["overall"] is None and not out["passed"]
+
+
+def test_manual_score_without_evidence_ignored(spec, review):
+    review["accuracy"]["evidence"] = ""
+    out = score_deck.score(check_deck.check_html(build_deck.render(spec)), review)
+    assert "accuracy" in out["ignored_without_evidence"]
+    assert out["incomplete"] and not out["passed"]
+
+
+def test_low_manual_score_fails(spec, review):
+    review["ease"]["score"] = 7
+    out = score_deck.score(check_deck.check_html(build_deck.render(spec)), review)
+    assert not out["passed"]
+
+
+def test_errors_block_pass(spec, review):
+    res = check_deck.check_html(build_deck.render(spec))
+    res["errors"].append("synthetic error")
+    assert not score_deck.score(res, review)["passed"]
+
+
+def test_score_cli(tmp_path, spec):
+    out = tmp_path / "deck.html"
+    out.write_text(build_deck.render(spec), encoding="utf-8")
+    assert score_deck.main(["score_deck.py", str(out), "--review", REVIEW]) == 0
+    assert score_deck.main(["score_deck.py", str(out)]) == 1
+
+
+# ---------- browser (optional) ----------
+
+def test_browser_no_js_errors_no_overflow(tmp_path, spec):
+    pytest.importorskip("playwright")
+    out = tmp_path / "deck.html"
+    out.write_text(build_deck.render(spec), encoding="utf-8")
+    try:
+        br = check_deck.check_browser(str(out))
+    except Exception as e:  # browser binary missing on this machine
+        pytest.skip(f"browser not available: {e}")
+    if br is None:
+        pytest.skip("playwright not installed")
+    assert br["js_errors"] == []
+    assert br["overflow_slides"] == []

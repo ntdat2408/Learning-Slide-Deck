@@ -1,0 +1,8 @@
+{
+ "reviewer": "sample self-review of examples/sample_spec.json (not an independent review)",
+ "ease": {"score": 9.5, "evidence": "Every term used in a formula is in a Key terms box on its slide (FV, PV, discount factor, APR, EAR); each formula has a plain-words line, a calculator and a worked example; one exam trap per concept slide."},
+ "accuracy": {"score": 9.5, "evidence": "All 13 numbers shown on slides are recomputed by the builder's checks; every exercise names its source; no content beyond the sample notes."},
+ "logic": {"score": 9.5, "evidence": "Order: FV, PV, EAR, summary, exercises, mock, guide; every concept slide links to the exercises and back."},
+ "exam": {"score": 9.0, "evidence": "All 14 questions show three options with explanations; 10-question scored mock check with review links."},
+ "presentation": {"score": 9.0, "evidence": "Screenshots of all 8 slides: no overflow, text 13 px or larger, one style for traps and chips."}
+}

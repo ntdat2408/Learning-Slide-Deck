@@ -1,4 +1,4 @@
-"""Tests for the learning-slide-deck skill: build, check, score.
+"""Tests for the learning-slide-deck skill: build, check, verify against a source, score.
 
 Run from the repo root:  python3 -m pytest skills/learning-slide-deck/tests -q
 """
@@ -17,8 +17,10 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import build_deck  # noqa: E402
 import check_deck  # noqa: E402
 import score_deck  # noqa: E402
+import verify_source  # noqa: E402
 
 SPEC = os.path.join(ROOT, "examples", "sample_spec.json")
+SPEC_VI = os.path.join(ROOT, "examples", "sample_no_formula_vi.json")
 REVIEW = os.path.join(ROOT, "examples", "sample_review.json")
 
 
@@ -36,6 +38,15 @@ def review():
 
 def _slide(spec, sid):
     return next(s for s in spec["slides"] if s["id"] == sid)
+
+
+CALC = {"inputs": [{"name": "pv", "label": "PV", "value": 1000}, {"name": "r", "label": "r (%)", "value": 6}],
+        "expr": "pv*Math.pow(1+r/100,2)", "output": "FV", "dp": 2}
+
+
+def _with_calc(spec):
+    _slide(spec, "price")["calc"] = copy.deepcopy(CALC)
+    return spec
 
 
 # ---------- build ----------
@@ -69,13 +80,13 @@ def test_cli_build(tmp_path):
 
 
 def test_missing_option_rejected(spec):
-    _slide(spec, "ex1")["questions"][0]["options"].pop()
+    _slide(spec, "ex1")["questions"][0]["options"] = ["only one"]
     with pytest.raises(build_deck.SpecError, match="option"):
         build_deck.render(spec)
 
 
 def test_answer_outside_options_rejected(spec):
-    _slide(spec, "ex1")["questions"][0]["answer"] = "D"
+    _slide(spec, "ex1")["questions"][0]["answer"] = "D"  # the question has three options
     with pytest.raises(build_deck.SpecError):
         build_deck.render(spec)
 
@@ -87,7 +98,7 @@ def test_missing_explanation_rejected(spec):
 
 
 def test_bad_practice_reference_rejected(spec):
-    _slide(spec, "fv")["practice"] = "nope"
+    _slide(spec, "price")["practice"] = "nope"
     with pytest.raises(build_deck.SpecError, match="practice"):
         build_deck.render(spec)
 
@@ -99,14 +110,14 @@ def test_bad_mock_review_reference_rejected(spec):
 
 
 def test_duplicate_id_rejected(spec):
-    _slide(spec, "pv")["id"] = "fv"
+    _slide(spec, "curve")["id"] = "price"
     with pytest.raises(build_deck.SpecError):
         build_deck.render(spec)
 
 
 def test_failed_numeric_check_rejected(spec):
     spec["checks"][0]["expect"] = 1234.0
-    with pytest.raises(build_deck.SpecError, match="FV example"):
+    with pytest.raises(build_deck.SpecError, match="price at 6%"):
         build_deck.render(spec)
 
 
@@ -125,19 +136,24 @@ def test_exercise_before_its_concept_rejected(spec):
 
 
 def test_hero_and_guide_positions_enforced(spec):
-    spec["slides"].append(spec["slides"].pop(0))
+    bad = copy.deepcopy(spec)
+    bad["slides"].append(bad["slides"].pop(0))
     with pytest.raises(build_deck.SpecError):
-        build_deck.render(spec)
+        build_deck.render(bad)
+    bad = copy.deepcopy(spec)
+    bad["slides"].insert(1, bad["slides"].pop())  # guide not last
+    with pytest.raises(build_deck.SpecError, match="guide"):
+        build_deck.render(bad)
 
 
 def test_links_follow_slide_ids_after_insert(spec):
     """Adding a slide must renumber every cross-link (the bug this builder exists to prevent)."""
-    extra = copy.deepcopy(_slide(spec, "pv"))
-    extra.update(id="pv2", title="Present value, second look")
+    extra = copy.deepcopy(_slide(spec, "curve"))
+    extra.update(id="curve2", title="Price and yield, second look")
     spec["slides"].insert(3, extra)
     res = check_deck.check_html(build_deck.render(spec))
     assert res["errors"] == []
-    assert res["metrics"]["slides"] == 9
+    assert res["metrics"]["slides"] == len(spec["slides"])
 
 
 def test_cli_build_failure_returns_1(tmp_path, spec):
@@ -240,18 +256,19 @@ def test_numeric_check_allows_arithmetic_and_math():
     ("expr", "pv+`x`"),
 ])
 def test_calculator_expr_is_arithmetic_only(spec, field, value):
-    _slide(spec, "fv")["calc"][field] = value
+    _with_calc(spec)
+    _slide(spec, "price")["calc"][field] = value
     with pytest.raises(build_deck.SpecError, match="calculator"):
         build_deck.render(spec)
 
 
 def test_calculator_input_name_and_value_are_checked(spec):
-    bad = copy.deepcopy(spec)
-    _slide(bad, "fv")["calc"]["inputs"][0]["name"] = 'pv" onfocus="alert(1)'
+    bad = _with_calc(copy.deepcopy(spec))
+    _slide(bad, "price")["calc"]["inputs"][0]["name"] = 'pv" onfocus="alert(1)'
     with pytest.raises(build_deck.SpecError, match="identifier"):
         build_deck.render(bad)
-    bad = copy.deepcopy(spec)
-    _slide(bad, "fv")["calc"]["inputs"][0]["value"] = '1" onfocus="alert(1)'
+    bad = _with_calc(copy.deepcopy(spec))
+    _slide(bad, "price")["calc"]["inputs"][0]["value"] = '1" onfocus="alert(1)'
     with pytest.raises(build_deck.SpecError, match="numeric"):
         build_deck.render(bad)
 
@@ -276,6 +293,7 @@ def test_browser_no_js_errors_no_overflow(tmp_path, spec):
         pytest.skip("playwright not installed")
     assert br["js_errors"] == []
     assert br["overflow_slides"] == []
+    assert br["empty_chart_slides"] == []
 
 
 def _open_page(tmp_path, spec, **kw):
@@ -363,3 +381,229 @@ def test_html_design_system_apply_is_idempotent(tmp_path):
     for name in ("CSS", "JS", "TW-FALLBACK"):
         assert doc.count(f"<!-- DS:{name}:BEGIN -->") == 1
     assert "fa-grid-2" not in doc and "<h2>T</h2>" in doc
+
+
+# ---------- charts ----------
+
+def _chart(spec, sid="price"):
+    return _slide(spec, sid)["chart"]
+
+
+def test_chart_readout_must_match_source(spec):
+    _chart(spec)["readout"][0]["expect"] = 96.5
+    with pytest.raises(build_deck.SpecError, match="source says"):
+        build_deck.render(spec)
+
+
+def test_chart_preset_expect_is_checked(spec):
+    _chart(spec)["presets"][1]["expect"]["Price per 100 par"] = 101.0
+    with pytest.raises(build_deck.SpecError, match="preset"):
+        build_deck.render(spec)
+
+
+def test_case_chart_presets_are_checked(spec):
+    _slide(spec, "case1")["panels"][1]["chart"]["presets"][0]["expect"]["Price"] = 100.0
+    with pytest.raises(build_deck.SpecError, match="case1 panel 2"):
+        build_deck.render(spec)
+
+
+@pytest.mark.parametrize("expr", [
+    "alert(1)", "c*constructor", "c;fetch('x')", "c+`x`", "window.location", "c[0]", "-c**2",
+])
+def test_chart_expr_is_arithmetic_only(spec, expr):
+    _chart(spec)["readout"][0]["expr"] = expr
+    _chart(spec)["readout"][0].pop("expect")
+    with pytest.raises(build_deck.SpecError):
+        build_deck.render(spec)
+
+
+def test_chart_param_value_in_range_and_name_plain(spec):
+    bad = copy.deepcopy(spec)
+    _chart(bad)["params"][0]["value"] = 99
+    with pytest.raises(build_deck.SpecError, match="outside"):
+        build_deck.render(bad)
+    bad = copy.deepcopy(spec)
+    _chart(bad)["params"][0]["name"] = 'c" onfocus="x'
+    with pytest.raises(build_deck.SpecError, match="plain name"):
+        build_deck.render(bad)
+
+
+def test_expr_language_python_side():
+    from expr import evaluate
+    assert evaluate("iff(t >= N, 100, 0) + c", {"t": 5, "N": 5, "c": 5}) == 105
+    assert evaluate("max(0, S - X)", {"S": 110, "X": 105}) == 5
+    with pytest.raises(Exception):
+        evaluate("-x**2", {"x": 2})
+
+
+# ---------- formulas ----------
+
+def test_formula_legend_must_match_marks(spec):
+    bad = copy.deepcopy(spec)
+    _slide(bad, "price")["formula"]["legend"].append(["g", "Z", "not in the formula"])
+    with pytest.raises(build_deck.SpecError, match="not marked"):
+        build_deck.render(bad)
+    bad = copy.deepcopy(spec)
+    _slide(bad, "price")["formula"]["legend"].pop()
+    with pytest.raises(build_deck.SpecError, match="missing from the legend"):
+        build_deck.render(bad)
+    bad = copy.deepcopy(spec)
+    _slide(bad, "price")["formula"]["plain"] = ""
+    with pytest.raises(build_deck.SpecError, match="plain"):
+        build_deck.render(bad)
+
+
+def test_unannotated_formula_fails_parity(spec):
+    _slide(spec, "price")["formula"] = "P = Σ C/(1+y)^t"
+    res = check_deck.check_html(build_deck.render(spec))
+    assert res["parity"]["3_formulas"]["status"] == "fail"
+
+
+# ---------- order, case, blocks ----------
+
+def test_theory_after_block_exercises_rejected(spec):
+    slides = spec["slides"]
+    c = slides.pop(next(i for i, s in enumerate(slides) if s["id"] == "curve"))
+    slides.insert(next(i for i, s in enumerate(slides) if s["id"] == "ex1") + 1, c)
+    with pytest.raises(build_deck.SpecError):
+        build_deck.render(spec)
+
+
+def test_split_block_rejected(spec):
+    spec["blocks"].append({"id": "b2", "title": "Other"})
+    _slide(spec, "curve")["block"] = "b2"
+    with pytest.raises(build_deck.SpecError, match="split"):
+        build_deck.render(spec)
+
+
+def test_case_needs_setup_and_applies(spec):
+    bad = copy.deepcopy(spec)
+    _slide(bad, "case1")["setup"] = ""
+    with pytest.raises(build_deck.SpecError, match="setup"):
+        build_deck.render(bad)
+    bad = copy.deepcopy(spec)
+    _slide(bad, "case1")["applies"] = ["ex1"]
+    with pytest.raises(build_deck.SpecError, match="applies"):
+        build_deck.render(bad)
+
+
+# ---------- other subjects: options, guide, labels ----------
+
+@pytest.fixture
+def spec_vi():
+    with open(SPEC_VI, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def test_no_formula_vietnamese_example_builds_clean(spec_vi):
+    doc = build_deck.render(spec_vi)
+    res = check_deck.check_html(doc)
+    assert res["errors"] == [] and res["warnings"] == []
+    assert res["parity"]["2_charts"]["status"] == "n/a"
+    assert res["parity"]["3_formulas"]["status"] == "n/a"
+    assert all(v["status"] in ("pass", "n/a") for v in res["parity"].values())
+    assert 'lang="vi"' in doc and "Luyện tập →" in doc and "Ôn lại →" in doc and "Lời giảng" in doc
+    assert "Practice →" not in doc
+
+
+def test_two_to_five_options_allowed(spec_vi):
+    qs = _slide(spec_vi, "ex")["questions"]
+    assert {len(q["options"]) for q in qs} == {2, 4}
+    res = check_deck.check_html(build_deck.render(spec_vi))
+    assert res["metrics"]["mcq_full"] == res["metrics"]["mcq_total"]
+    qs[0]["options"] = ["a", "b", "c", "d", "e", "f"]
+    with pytest.raises(build_deck.SpecError, match="2 to 5"):
+        build_deck.render(spec_vi)
+
+
+def test_guide_is_optional(spec_vi):
+    spec_vi["slides"] = [s for s in spec_vi["slides"] if s["type"] != "guide"]
+    doc = build_deck.render(spec_vi)
+    res = check_deck.check_html(doc)
+    assert res["errors"] == []
+    assert "G mở" not in doc  # no guide hint when there is no guide
+    assert res["parity"]["5_tools"]["status"] == "pass"  # no formulas, so no guide needed
+
+
+def test_formula_deck_without_guide_fails_parity(spec):
+    spec["slides"] = [s for s in spec["slides"] if s["type"] != "guide"]
+    res = check_deck.check_html(build_deck.render(spec))
+    assert res["parity"]["5_tools"]["status"] == "fail"
+
+
+def test_empty_guide_rejected(spec_vi):
+    _slide(spec_vi, "guide")["entries"] = []
+    with pytest.raises(build_deck.SpecError, match="empty"):
+        build_deck.render(spec_vi)
+
+
+def test_label_override(spec):
+    spec["labels"] = {"practice": "Try it"}
+    assert "Try it →" in build_deck.render(spec)
+
+
+def test_number_locale_follows_lang(spec_vi, spec):
+    assert 'data-locale="vi-VN"' in build_deck.render(spec_vi)
+    assert 'data-locale="en-US"' in build_deck.render(spec)
+
+
+# ---------- teaching script ----------
+
+def test_teaching_script_export_and_parity(spec, tmp_path):
+    out, sc = tmp_path / "d.html", tmp_path / "s.md"
+    assert build_deck.main(["build_deck.py", SPEC, str(out), "--script", str(sc)]) == 0
+    md = sc.read_text(encoding="utf-8")
+    assert md.count("\n## ") == len(spec["slides"])
+    assert "Drag the market yield" in md
+    _slide(spec, "curve").pop("say")
+    res = check_deck.check_html(build_deck.render(spec))
+    assert res["parity"]["7_script"]["status"] == "fail"
+
+
+def test_missing_case_fails_story_parity(spec):
+    spec["slides"] = [s for s in spec["slides"] if s["type"] != "case"]
+    for s in spec["slides"]:
+        if s["type"] == "exercises":
+            s["review"] = [r for r in s["review"] if r != "case1"]
+        for q in s.get("questions", []):
+            if q.get("review") == "case1":
+                q["review"] = "curve"
+    res = check_deck.check_html(build_deck.render(spec))
+    assert res["parity"]["1_story"]["status"] == "fail"
+    review = json.load(open(REVIEW, encoding="utf-8"))
+    assert not score_deck.score(res, review)["passed"]
+
+
+# ---------- verify against the source ----------
+
+SOURCE = """Chapter 2. A bond's yield to maturity is the single discount rate that makes the present
+value of its cash flows equal to its price. Exam-
+ple: a 5% bond priced at 95.79 when yields are 6%. Note that r < 0 is possible."""
+
+
+def test_verify_source_finds_quotes_and_figures():
+    spec = {"slides": [{"id": "a", "type": "concept", "terms": [
+        {"term": "YTM", "def": "...", "quote": "the single discount rate that makes the present value of its cash flows equal to its price"}],
+        "formula": {"quote": "Example: a 5% bond", "figures": ["95.79", "6%"]}}]}
+    res = verify_source.verify(spec, SOURCE)
+    assert res["ok"], res
+    spec["slides"][0]["formula"]["figures"].append("96.00")
+    spec["slides"][0]["terms"].append({"term": "Coupon", "def": "no quote"})
+    res = verify_source.verify(spec, SOURCE)
+    assert not res["ok"]
+    assert [m["text"] for m in res["missing"]] == ["96.00"]
+    assert len(res["terms_without_quote"]) == 1
+
+
+def test_source_check_feeds_accuracy(spec, review):
+    res = check_deck.check_html(build_deck.render(spec))
+    good = dict(ratio=1.0, terms_without_quote=[], found=1, total=1, missing=[])
+    bad = dict(ratio=0.5, terms_without_quote=[], found=1, total=2, missing=[{}])
+    assert score_deck.score(res, review, good)["automated"]["accuracy"] == 10
+    assert not score_deck.score(res, review, bad)["passed"]
+
+
+def test_short_evidence_ignored(spec, review):
+    review["ease"]["evidence"] = "x"
+    out = score_deck.score(check_deck.check_html(build_deck.render(spec)), review)
+    assert "ease" in out["ignored_without_evidence"]
